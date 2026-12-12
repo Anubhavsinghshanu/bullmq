@@ -7,7 +7,8 @@ Some examples:
 ```typescript
 import { Queue } from 'bullmq';
 
-const myQueue = new Queue('Paint');
+const connection = { host: 'localhost', port: 6379 };
+const myQueue = new Queue('Paint', { connection });
 
 myQueue.on('waiting', job => {
   // Job is waiting to be processed.
@@ -20,25 +21,18 @@ myQueue.on('waiting', job => {
 ```typescript
 import { Worker } from 'bullmq';
 
-const connection = { host: 'localhost', port: 6379 };
-const myWorker = new Worker(
-  'Paint',
-  async job => {
-    console.log('Processing', job.name);
-  },
-  { connection },
-);
+const myWorker = new Worker('Paint');
 
 myWorker.on('drained', () => {
   // Queue is drained, no more jobs left
 });
 
-myWorker.on('completed', job => {
-  console.log('Completed', job.id);
+myWorker.on('completed', (job: Job) => {
+  // job has completed
 });
 
-myWorker.on('failed', (job, error) => {
-  console.error('Failed', job?.id, error.message);
+myWorker.on('failed', (job: Job) => {
+  // job has failed
 });
 ```
 
@@ -180,12 +174,9 @@ queueEvents.on('completed', ({ jobId }) => {
   // Called every time a job is completed in any worker.
 });
 
-queueEvents.on(
-  'progress',
-  ({ jobId, data }: { jobId: string; data: number | object }) => {
-    // jobId received a progress event
-  },
-);
+queueEvents.on('progress', ({ jobId, data }) => {
+  console.log('Progress', jobId, data);
+});
 ```
 
 {% endtab %}
