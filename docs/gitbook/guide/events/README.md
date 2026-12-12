@@ -9,7 +9,7 @@ import { Queue } from 'bullmq';
 
 const myQueue = new Queue('Paint');
 
-myQueue.on('waiting', (job: Job) => {
+myQueue.on('waiting', job => {
   // Job is waiting to be processed.
 });
 ```
@@ -20,18 +20,25 @@ myQueue.on('waiting', (job: Job) => {
 ```typescript
 import { Worker } from 'bullmq';
 
-const myWorker = new Worker('Paint');
+const connection = { host: 'localhost', port: 6379 };
+const myWorker = new Worker(
+  'Paint',
+  async job => {
+    console.log('Processing', job.name);
+  },
+  { connection },
+);
 
 myWorker.on('drained', () => {
   // Queue is drained, no more jobs left
 });
 
-myWorker.on('completed', (job: Job) => {
-  // job has completed
+myWorker.on('completed', job => {
+  console.log('Completed', job.id);
 });
 
-myWorker.on('failed', (job: Job) => {
-  // job has failed
+myWorker.on('failed', (job, error) => {
+  console.error('Failed', job?.id, error.message);
 });
 ```
 
@@ -158,7 +165,7 @@ defer myWorker.Close()
 {% endtab %}
 {% endtabs %}
 
-The events above are local for the workers that actually completed the jobs. However, in many situations you want to listen to all the events emitted by all the workers in one single place. For this you can use the [`QueueEvents`](https://docs.bullmq.io/api/classes/v6.QueueEvents.html) class:
+The Queue and Worker listeners above receive events from their own instances. To listen for events across the queue, including jobs processed by other workers, use the [`QueueEvents`](https://docs.bullmq.io/api/classes/v6.QueueEvents.html) class:
 
 {% tabs %}
 {% tab title="TypeScript" %}
@@ -166,7 +173,8 @@ The events above are local for the workers that actually completed the jobs. How
 ```typescript
 import { QueueEvents } from 'bullmq';
 
-const queueEvents = new QueueEvents('Paint');
+const connection = { host: 'localhost', port: 6379 };
+const queueEvents = new QueueEvents('Paint', { connection });
 
 queueEvents.on('completed', ({ jobId }) => {
   // Called every time a job is completed in any worker.
